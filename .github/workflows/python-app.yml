@@ -23,12 +23,14 @@ jobs:
       run: |
         pytest
 
-    - name: Generisanje grafikona performansi
+    - name: Generisanje podataka i grafikona performansi
       env:
         MPLBACKEND: Agg
       run: |
         mkdir -p data reports
+        python generate_data.py
         python plot_performance.py
+
 
     - name: Čuvanje grafikona (Artifacts)
       uses: actions/upload-artifact@v4
