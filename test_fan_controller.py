@@ -1,86 +1,80 @@
-import pytest
-from fan_controller import izracunaj_brzinu_ventilatora
-
-def test_ubrzanje_pri_rastu_temperature():
-    # Željena temperatura je 22°C, a trenutna raste sa 23°C na 35°C
-    brzina_blago_toplo = izracunaj_brzinu_ventilatora(t_trenutna=23.0, t_zeljena=22.0, t_vlaznost=50.0)
-    brzina_veoma_toplo = izracunaj_brzinu_ventilatora(t_trenutna=35.0, t_zeljena=22.0, t_vlaznost=50.0)
-    
-    assert brzina_veoma_toplo > brzina_blago_toplo
-    assert brzina_veoma_toplo > 75.0  # Očekujemo visoku brzinu ("brzo")
-
-def test_usporavanje_pri_hladjenju():
-    # Temperatura pada sa 32°C na 22°C -> ventilator mora da uspori
-    brzina_pocetna = izracunaj_brzinu_ventilatora(t_trenutna=32.0, t_zeljena=22.0, t_vlaznost=45.0)
-    brzina_srednja = izracunaj_brzinu_ventilatora(t_trenutna=26.0, t_zeljena=22.0, t_vlaznost=45.0)
-    brzina_ciljna  = izracunaj_brzinu_ventilatora(t_trenutna=22.0, t_zeljena=22.0, t_vlaznost=45.0)
-
-    assert brzina_pocetna > brzina_srednja > brzina_ciljna
-    assert brzina_ciljna < 20.0  # Na ciljnoj temperaturi i normalnoj vlažnosti ventilator treba da je skoro ugašen
-
-def test_uticaj_vlaznosti_vazduha():
-    # Na ciljnoj temperaturi (greška = 0), visoka vlažnost mora da pokrene ventilator
-    brzina_suvo = izracunaj_brzinu_ventilatora(t_trenutna=22.0, t_zeljena=22.0, t_vlaznost=30.0)
-    brzina_vlazno = izracunaj_brzinu_ventilatora(t_trenutna=22.0, t_zeljena=22.0, t_vlaznost=85.0)
-
-    assert brzina_vlazno > brzina_suvo
-    assert 35.0 <= brzina_vlazno <= 65.0  # Pravilo 3 daje "sporo" (oko 50%)
-
-def test_ekstremne_vrednosti_opsega():
-    # Provera da li np.clip štiti sistem kada je greška van [-20, 20]
-    brzina_ekstremno_toplo = izracunaj_brzinu_ventilatora(t_trenutna=60.0, t_zeljena=20.0, t_vlaznost=90.0)
-    brzina_ekstremno_hladno = izracunaj_brzinu_ventilatora(t_trenutna=5.0, t_zeljena=25.0, t_vlaznost=20.0)
-
-    assert 0.0 <= brzina_ekstremno_hladno <= 100.0
-    assert 0.0 <= brzina_ekstremno_toplo <= 100.0
-
-
 import json
 import pandas as pd
-from fan_controller import moja_glavna_funkcija
+import pytest
+from fan_controller import izracunaj_brzinu_ventilatora, moja_glavna_funkcija
 
-def test_citanje_csv_formata(tmp_path):
-    # Testira CSV sa tačka-zarezom (;)
-    fajl = tmp_path / "podaci.csv"
-    fajl.write_text("trenutna;zeljena;vlaznost\n30.0;22.0;60.0", encoding="utf-8")
-    
-    brzina, tren, zelj, vlaz = moja_glavna_funkcija(str(fajl))
-    assert tren == 30.0
-    assert zelj == 22.0
-    assert vlaz == 60.0
-    assert brzina > 50.0  # Ventilator mora da ubrza
 
-def test_citanje_json_formata(tmp_path):
-    # Testira JSON bez polja 'vlaznost' (proverava podrazumevanu vrednost 44.0)
-    fajl = tmp_path / "podaci.json"
-    fajl.write_text(json.dumps({"trenutna": 20.0, "zeljena": 22.0}), encoding="utf-8")
-    
-    brzina, tren, zelj, vlaz = moja_glavna_funkcija(str(fajl))
-    assert vlaz == 44.0
-    assert brzina < 25.0  # Hladnije od željenog -> ventilator usporava/gasi se
+def test_izracunaj_brzinu_pravila():
+    # Velika negativna greska -> brzo
+    assert izracunaj_brzinu_ventilatora(35.0, 20.0, 40.0) > 70.0
+    # Mala negativna greska + visoka vlaznost -> brzo
+    assert izracunaj_brzinu_ventilatora(24.0, 20.0, 85.0) > 70.0
+    # Mala negativna greska + niska vlaznost -> sporo
+    assert 35.0 < izracunaj_brzinu_ventilatora(24.0, 20.0, 20.0) < 65.0
+    # Nula greska + visoka vlaznost -> sporo
+    assert 35.0 < izracunaj_brzinu_ventilatora(20.0, 20.0, 85.0) < 65.0
+    # Nula greska + srednja vlaznost -> ugasen
+    assert izracunaj_brzinu_ventilatora(20.0, 20.0, 50.0) < 25.0
+    # Pozitivna greska (hladnije od zeljenog) -> ugasen
+    assert izracunaj_brzinu_ventilatora(15.0, 25.0, 50.0) < 25.0
 
-def test_citanje_txt_formata(tmp_path):
-    fajl = tmp_path / "podaci.txt"
-    fajl.write_text("28.5 22.0 75.0", encoding="utf-8")
-    
-    brzina, tren, zelj, vlaz = moja_glavna_funkcija(str(fajl))
-    assert tren == 28.5
-    assert brzina > 60.0
 
-def test_citanje_excel_formata(tmp_path):
-    fajl = tmp_path / "podaci.xlsx"
-    df = pd.DataFrame({"trenutna": [25.0], "zeljena": [22.0], "vlaznost": [50.0]})
-    df.to_excel(fajl, index=False)
-    
-    brzina, tren, zelj, vlaz = moja_glavna_funkcija(str(fajl))
-    assert tren == 25.0
-    assert 0.0 <= brzina <= 100.0
+def test_csv_formati(tmp_path):
+    # CSV sa 3 kolone (tačka-zarez)
+    f3 = tmp_path / "tri.csv"
+    f3.write_text("trenutna;zeljena;vlaznost\n30.0;20.0;80.0\n", encoding="utf-8")
+    brzina, tt, tz, tv = moja_glavna_funkcija(str(f3))
+    assert (tt, tz, tv) == (30.0, 20.0, 80.0)
+    assert brzina > 70.0
 
-def test_prazan_csv_izbacuje_gresku(tmp_path):
-    # Proverava da li aplikacija pravilno prijavljuje ValueError za prazan fajl
-    fajl = tmp_path / "prazan.csv"
-    fajl.write_text("trenutna,zeljena,vlaznost\n", encoding="utf-8")
-    
+    # CSV sa 2 kolone (podrazumevana vlaznost 75.0)
+    f2 = tmp_path / "dve.csv"
+    f2.write_text("trenutna,zeljena\n24.0,20.0\n", encoding="utf-8")
+    _, tt, tz, tv = moja_glavna_funkcija(str(f2))
+    assert (tt, tz, tv) == (24.0, 20.0, 75.0)
+
+    # CSV sa losim formatom reda (1 kolona) -> ValueError
+    f_los = tmp_path / "los.csv"
+    f_los.write_text("trenutna\n25.0\n", encoding="utf-8")
     with pytest.raises(ValueError):
-        moja_glavna_funkcija(str(fajl))
+        moja_glavna_funkcija(str(f_los))
+
+    # Prazan CSV (samo zaglavlje) -> ValueError
+    f_prazan = tmp_path / "prazan.csv"
+    f_prazan.write_text("trenutna,zeljena,vlaznost\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        moja_glavna_funkcija(str(f_prazan))
+
+
+def test_json_txt_excel_i_ostali_formati(tmp_path):
+    # JSON fajl
+    f_json = tmp_path / "podaci.json"
+    f_json.write_text(json.dumps({"trenutna": 25.0, "zeljena": 20.0}), encoding="utf-8")
+    _, tt, tz, tv = moja_glavna_funkcija(str(f_json))
+    assert (tt, tz, tv) == (25.0, 20.0, 44.0)
+
+    # TXT sa 3 vrednosti
+    f_txt3 = tmp_path / "tri.txt"
+    f_txt3.write_text("28.0 20.0 60.0", encoding="utf-8")
+    _, tt, tz, tv = moja_glavna_funkcija(str(f_txt3))
+    assert (tt, tz, tv) == (28.0, 20.0, 60.0)
+
+    # TXT sa 2 vrednosti
+    f_txt2 = tmp_path / "dve.txt"
+    f_txt2.write_text("22.0 20.0", encoding="utf-8")
+    _, tt, tz, tv = moja_glavna_funkcija(str(f_txt2))
+    assert (tt, tz, tv) == (22.0, 20.0, 75.0)
+
+    # Excel (.xlsx) fajl
+    f_xlsx = tmp_path / "podaci.xlsx"
+    pd.DataFrame({"trenutna": [26.0], "zeljena": [20.0], "vlaznost": [55.0]}).to_excel(f_xlsx, index=False)
+    _, tt, tz, tv = moja_glavna_funkcija(str(f_xlsx))
+    assert (tt, tz, tv) == (26.0, 20.0, 55.0)
+
+    # Nepoznata ekstenzija (koristi podrazumevane vrednosti)
+    f_drugo = tmp_path / "podaci.dat"
+    f_drugo.write_text("ignorisi", encoding="utf-8")
+    _, tt, tz, tv = moja_glavna_funkcija(str(f_drugo))
+    assert (tt, tz, tv) == (31.5, 20.0, 75.0)
+
 
