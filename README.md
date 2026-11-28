@@ -1,3 +1,4 @@
+![Python Testovi](https://github.com)
 # Fan_controller
 1. Testira se Python fazi kontroler za upravljanje brzinom ventilatora na osnovu trenutne temperature, trenutne vlažnosti vazduha i željene temperature. Kao ulazne veličine, kontroler uzima grešku i vlažnost vazduha, pri čemu je: greška = željena temperatura - trenutna temperatura. Program koristi skfuzzy toolbox kao alat za primenu fazi logike.
 
