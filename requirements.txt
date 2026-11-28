@@ -5,11 +5,10 @@ scikit-fuzzy
 pytest
 matplotlib
 pandas  
-os
+typing
 json
 csv
 random
 openpyxl
 time
 tracemalloc
-typing 
