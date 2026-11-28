@@ -30,10 +30,8 @@ jobs:
         mkdir -p data reports
         python generate_data.py
         python test_performance.py
-        python test_fan_controller.py
+        pytest -v > reports/unit_testovi.txt
         python plot_performance.py
-
-
 
     - name: Čuvanje grafikona (Artifacts)
       uses: actions/upload-artifact@v4
