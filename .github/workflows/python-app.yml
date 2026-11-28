@@ -22,14 +22,17 @@ jobs:
     - name: Run tests
       run: |
         pytest
-
-    - name: Generisanje podataka i grafikona performansi
+        
+    - name: Generisanje podataka, testiranje i izveštaji
       env:
         MPLBACKEND: Agg
       run: |
         mkdir -p data reports
         python generate_data.py
+        python test_performance.py
+        python test_fan_controller.py
         python plot_performance.py
+
 
 
     - name: Čuvanje grafikona (Artifacts)
