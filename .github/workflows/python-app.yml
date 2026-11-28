@@ -44,6 +44,13 @@ jobs:
           **/*.xlsx
         if-no-files-found: warn
 
+        pip install pytest-cov
+        pytest --cov=. --cov-report=term-missing --cov-report=html:reports/coverage_html > reports/unit_testovi.txt
+
+
+  
+
+
  
 
 
