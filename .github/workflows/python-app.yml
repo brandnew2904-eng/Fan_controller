@@ -22,6 +22,9 @@ jobs:
     - name: Run tests
       run: |
         pytest
+
+        pip install pytest-cov
+        pytest --cov=. --cov-report=term-missing --cov-report=html:reports/coverage_html > reports/unit_testovi.txt
         
     - name: Generisanje podataka, testiranje i izveštaji
       env:
@@ -44,8 +47,7 @@ jobs:
           **/*.xlsx
         if-no-files-found: warn
 
-pip install pytest-cov
-pytest --cov=. --cov-report=term-missing --cov-report=html:reports/coverage_html > reports/unit_testovi.txt
+
 
 
   
