@@ -18,15 +18,8 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        pip install pytest pytest-cov openpyxl
 
-    - name: Run tests
-      run: |
-        pytest --cov=fan_controller --cov-report=term-missing --cov-report=html:reports/coverage_html > reports/unit_testovi.txt
-
-
-        pip install pytest-cov
-        pytest --cov=fan_controller --cov-report=term-missing --cov-report=html:reports/coverage_html > reports/unit_testovi.txt
-        
     - name: Generisanje podataka, testiranje i izveštaji
       env:
         MPLBACKEND: Agg
@@ -34,20 +27,18 @@ jobs:
         mkdir -p data reports
         python generate_data.py
         python test_performance.py
-        pytest --cov=fan_controller --cov-report=term-missing --cov-report=html:reports/coverage_html > reports/unit_testovi.txt
+        pytest -v --cov=fan_controller --cov-report=term-missing --cov-report=html:reports/coverage_html | tee reports/unit_testovi.txt
         python plot_performance.py
 
-
-    - name: Čuvanje grafikona (Artifacts)
+    - name: Čuvanje izveštaja (Artifacts)
+      if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: grafikoni-performansi
+        name: izvestaji-i-podaci
         path: |
           reports/**
           data/**
-          **/*.png
-          **/*.xlsx
-        if-no-files-found: warn
+
 
 
 
