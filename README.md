@@ -14,4 +14,4 @@
 - plot_performance.py generiše kompletan_izvestaj.png u grafičkom obliku i smešta ga u folder "reports"
 - test_fan_controller.py generiše izveštaj unit_testovi.txt i smešta ih u folder "reports".
 
-  4. Izveštaj o pokrivenosti testovima dobija se u obliku interaktivne web stranice coverage_html unutar foldera "reports".
+4. Izveštaj o pokrivenosti testovima dobija se u obliku interaktivne web stranice coverage_html unutar foldera "reports" i u tekstualnom obliku kao deo izveštaja unit_testovi.ixi.
